@@ -1,0 +1,78 @@
+#!/bin/bash
+# pomodoro - Simple Pomodoro Timer for Terminal
+
+CONFIG_DIR="$HOME/.pomodoro"
+CONFIG_FILE="$CONFIG_DIR/config"
+LOG_FILE="$CONFIG_DIR/log.csv"
+
+DEFAULT_WORK=25
+DEFAULT_BREAK=5
+
+mkdir -p "$CONFIG_DIR"
+touch "$CONFIG_FILE"
+touch "$LOG_FILE"
+
+if [ -f "$CONFIG_FILE" ]; then
+  source "$CONFIG_FILE"
+else
+  echo "WORK_DURATION=$DEFAULT_WORK" > "$CONFIG_FILE"
+  echo "BREAK_DURATION=$DEFAULT_BREAK" >> "$CONFIG_FILE"
+fi
+
+log_session() {
+  echo "$1,$2,$3" >> "$LOG_FILE"
+}
+
+countdown() {
+  local duration=$1
+  local mode=$2
+  local end=$(( $(date +%s) + duration ))
+  
+  while [ $(date +%s) -lt $end ]; do
+    local rem=$(( end - $(date +%s) ))
+    local m=$(( rem / 60 ))
+    local s=$(( rem % 60 ))
+    local p=$(( (duration - rem) * 100 / duration ))
+    local f=$(( p * 50 / 100 ))
+    local e=$(( 50 - f ))
+    printf "\r["
+    seq -s "=" $f | while read -r x; do printf "="; done
+    seq -s " " $e | while read -r x; do printf " "; done
+    printf "] %d%% %d:%02d/%d:%02d" "$p" $((rem/60)) $((rem%60)) $((duration/60)) $((duration%60))
+    sleep 1
+  done
+  
+  printf "\r[==================================================] 100%% 0:00/0:00\n"
+  log_session "$mode" "$duration" "completed"
+  notify-send "Pomodoro" "Session $mode selesai $duration menit" 2>/dev/null
+}
+
+case "$1" in
+  work)
+    countdown $(( ${2:-$WORK_DURATION} * 60 )) work
+    ;;
+  break)
+    countdown $(( ${2:-$BREAK_DURATION} * 60 )) break
+    ;;
+  reset)
+    rm -f "$LOG_FILE"
+    echo "WORK_DURATION=$DEFAULT_WORK" > "$CONFIG_FILE"
+    echo "BREAK_DURATION=$DEFAULT_BREAK" >> "$CONFIG_FILE"
+    echo "Sesi direset. Konfigurasi kembali ke default."
+    ;;
+  history)
+    if [ -s "$LOG_FILE" ]; then
+      echo "Waktu,Tanggal,Mode,Durasi,Status"
+      tail -n 20 "$LOG_FILE"
+    else
+      echo "Belum ada riwayat session."
+    fi
+    ;;
+  *)
+    echo "Usage: pomodoro <work|break|reset|history> [menit]"
+    echo "  work <menit>  - Start work session (default: 25 menit)"
+    echo "  break <menit> - Start break session (default: 5 menit)"
+    echo "  reset         - Reset all session data"
+    echo "  history       - Show session history"
+    ;;
+esac
