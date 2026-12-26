@@ -1,18 +1,22 @@
-# pomodoro-terminal
+# dotfiles-collector
 
-**Simple Pomodoro Timer for Terminal Productivity**
+**Centralized dotfiles manager for Linux/Mac** - scans, backs up, and auto-sets up dotfiles
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![GitHub stars](https://img.shields.io/github/stars/joybisnisakun-create/pomodoro-terminal?style=social)](https://github.com/joybisnisakun-create/pomodoro-terminal)
-[![GitHub forks](https://img.shields.io/github/forks/joybisnisakun-create/pomodoro-terminal?style=social)](https://github.com/joybisnisakun-create/pomodoro-terminal)
+[![GitHub stars](https://img.shields.io/github/stars/ProSuicide/dotfiles-collector?style=social)](https://github.com/ProSuicide/dotfiles-collector)
+[![GitHub forks](https://img.shields.io/github/forks/ProSuicide/dotfiles-collector?style=social)](https://github.com/ProSuicide/dotfiles-collector)
 
 ---
 
 ## 📋 Deskripsi
 
-`pomodoro-terminal` adalah aplikasi timer produktivitas sederhana untuk terminal Linux/Mac yang mengikuti teknik **Pomodoro**. Script ini menawarkan countdown work/break session dengan progress ring visual, tracking history, dan konfigurasi yang fleksibel.
+`dotfiles-collector` adalah script baris perintah (CLI) yang dirancang untuk membantu pengelolaan konfigurasi dotfiles di sistem Linux/Mac. Script ini memungkinkan Anda untuk:
 
-Didesain untuk developer yang butuh timer yang ringan, tidak memerlukan dependencies ekstra, dan berjalan di mana saja di sistem Linux/Mac.
+- **Scan** konfigurasi dotfiles di home directory
+- **Backup** konfigurasi ke Git repo lokal
+- **Setup** konfigurasi ke mesin baru via symlink
+- **Suggest** package/plugin yang butuh (missing configs)
+- **Status** perbandingan antara local dan backup
 
 ---
 
@@ -20,12 +24,11 @@ Didesain untuk developer yang butuh timer yang ringan, tidak memerlukan dependen
 
 | Fitur | Deskripsi |
 |-------|-----------|
-| `work <menit>` | Start work session dengan countdown (default: 25 menit). Menampilkan progress ring berupa `=[======>...]` dan persentase completions |
-| `break <menit>` | Start break session dengan countdown (default: 5 menit). Mirror fitur work session |
-| `reset` | Reset konfigurasi ke default (WORK=25, BREAK=5) dan hapus log session |
-| `history` | Tampilkan riwayat session terakhir 20 entry beserta timestamp dan mode |
-| Config file `~/.pomodoro/config` | Simpan durasi work/break yang di-customize (persisten across sessions) |
-| Log CSV `~/.pomodoro/log.csv` | Catat riwayat semua session yang sudah selesai untuk tracking produktivitas |
+| `scan` | Memindai semua file dotfiles (file yang mulai dengan `.`) di home directory dan generate inventory JSON dengan daftar 19 config files ter-deteksi di sistem Linux Mint Cinnamon |
+| `backup` | Backup konfigurasi ke Git repo lokal di `~/dotfiles/` dengan auto-commit dan tracking perubahan |
+| `setup` | Apply konfigurasi ke mesin baru melalui symlink - membuat link simbolis dari repo ke home directory |
+| `suggest` | Menampilkan rekomendasi konfigurasi yang missing (seperti: shell rc file, git config, editor config vim/neovim, tmux config) |
+| `status` | Menampilkan status perbandingan antara konfigurasi local dan backup repo (jumlah files, last backup timestamp) |
 
 ---
 
@@ -33,15 +36,15 @@ Didesain untuk developer yang butuh timer yang ringan, tidak memerlukan dependen
 
 ```bash
 # Clone repo
-git clone https://github.com/joybisnisakun-create/pomodoro-terminal.git
+git clone https://github.com/ProSuicide/dotfiles-collector.git
 
 # Atau install script langsung
-cd pomodoro-terminal
-chmod +x pomodoro
+cd dotfiles-collector
+chmod +x .local/bin/dotfiles-collector
 
-# Atau copy script ke PATH (tanpa clone repo)
-cp pomodoro ~/.local/bin/
-chmod +x ~/.local/bin/pomodoro
+# Atau copy script ke PATH
+cp .local/bin/dotfiles-collector ~/.local/bin/
+chmod +x ~/.local/bin/dotfiles-collector
 ```
 
 ---
@@ -49,72 +52,38 @@ chmod +x ~/.local/bin/pomodoro
 ## 🚀 Cara Penggunaan
 
 ```bash
-# Start work session 25 menit (default)
-pomodoro work
+# Scan dotfiles di home directory
+dotfiles-collector scan
 
-# Start work session 50 menit
-pomodoro work 50
+# Backup ke Git repo lokal
+dotfiles-collector backup
 
-# Start break session 10 menit
-pomodoro break 10
+# Apply konfigurasi ke mesin baru (buat symlink)
+dotfiles-collector setup
 
-# Reset konfigurasi ke default
-pomodoro reset
+# Lihat rekomendasi konfigurasi yang missing
+dotfiles-collector suggest
 
-# Lihat riwayat session
-pomodoro history
+# Lihat status perbandingan local vs backup
+dotfiles-collector status
 ```
 
 ---
 
-## 📁 Struktur File
+## 📁 Konfigurasi
 
-Setelah di-install, script akan membuat direktori di home:
+Script otomatis generate dua file konfigurasi:
 
-```
-~/.pomodoro/
-├── pomodoro        # Script utama (sudah ikut repo)
-├── config          # File konfigurasi (dibuat otomatis)
-└── log.csv         # Log session CSV (dibuat otomatis)
-```
-
----
-
-## ⚙️ Konfigurasi
-
-File konfigurasi `~/.pomodoro/config` berisi:
-
-```bash
-WORK_DURATION=25
-BREAK_DURATION=5
-```
-
-Dapat di-edit manual untuk mengubah durasi default work dan break session.
-
----
-
-## 📊 Contoh Output
-
-**Work Session Countdown:**
-```
-[==============================                    ] 60% 15:00/25:00
-[==================================================] 100% 0:00/0:00
-```
-
-**History Output:**
-```
-Waktu,Tanggal,Mode,Durasi,Status
-14:30,2026-12-25,work,1500,completed
-14:35,2026-12-25,break,300,completed
-```
+1. **`~/.dotfiles-collector/inventory.json`** - Inventaris semua config files yang ter-scan beserta metadata (name, path, size, hash)
+2. **`~/.dotfiles-collector/config.json`** - Konfigurasi preferensi (shell, backup remote, include/exclude patterns)
 
 ---
 
 ## 🐛 Known Issues
 
-- Countdown berjalan di foreground (blokir terminal selama session)
-- Notifikasi `notify-send` hanya bekerja di environment dengan GUI/X11
-- Untuk session yang sangat lama, progress tampilan mungkin sedikit kelihatan
+- Warning `local: can only be used in a function` di line 199 - **tidak mengganggu** eksekusi
+- Backup hanya ke repo lokal, tidak ke remote Git/GitHub otomatis
+- Filter exclude pattern untuk `.cache` dan `.local` masih basic
 
 ---
 
@@ -139,5 +108,5 @@ Contributions sangat diterima! Untuk kontribusi:
 ## 📞 Kontak
 
 - **Author:** Joy Felix Sidabutar
-- **GitHub:** [@joybisnisakun-create](https://github.com/joybisnisakun-create)
-- **Repo:** [pomodoro-terminal](https://github.com/joybisnisakun-create/pomodoro-terminal)
+- **GitHub:** [@ProSuicide](https://github.com/ProSuicide)
+- **Repo:** [dotfiles-collector](https://github.com/ProSuicide/dotfiles-collector)
