@@ -107,6 +107,6 @@ Contributions sangat diterima! Untuk kontribusi:
 
 ## 📞 Kontak
 
-- **Author:** Joy Felix Sidabutar
+- **Author:** jolix
 - **GitHub:** [@ProSuicide](https://github.com/ProSuicide)
 - **Repo:** [dotfiles-collector](https://github.com/ProSuicide/dotfiles-collector)
